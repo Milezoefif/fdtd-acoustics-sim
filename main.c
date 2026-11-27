@@ -123,6 +123,18 @@ int main(void)
         }
 
         // Pressure field updates
+        for (int j = 1; j <= Ny; j++) {
+            for (int i = 1; i <= Nx; i++) {
+                cell* c = get_cell(dom, i, j);
+                cell* west_cell = get_cell(dom, i - 1, j);
+                cell* south_cell = get_cell(dom, i, j - 1);
+
+                double dp_x = (c->velocity_x - west_cell->velocity_x) / spatial_step_size;
+                double dp_y = (c->velocity_y - south_cell->velocity_y) / spatial_step_size;
+
+                c->pressure -= AIR_DENSITY * pow(SPEED_OF_SOUND_IN_AIR, 2) * time_step_size * (dp_x + dp_y);
+            }
+        }
     }
     //fclose(p_file);
 }
