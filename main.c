@@ -21,8 +21,6 @@ typedef struct {
 } obstacle;
 
 typedef struct {
-    unsigned int i;
-    unsigned int j;
     double pressure;
     double velocity_x;
     double velocity_y;
@@ -50,5 +48,6 @@ int main(void)
     br.j = 40;
 
     obstacle ob1 = {tl, br};
+    
 
 }
