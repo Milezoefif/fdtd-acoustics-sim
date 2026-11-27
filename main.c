@@ -7,6 +7,7 @@
 #define SPEED_OF_SOUND_IN_AIR 343.0
 #define MAX_FREQUENCY 3000
 #define SIMULATION_LENGTH 1
+#define AIR_DENSITY 1.225
 
 typedef struct {
     double x;
@@ -46,6 +47,8 @@ int main(void)
 
     domain dom;
     dom.grid = malloc(Nx * Ny * sizeof(cell));
+    dom.width = Nx;
+    dom.height = Ny;
 
     // Create obstacles
     point tl;
@@ -64,6 +67,29 @@ int main(void)
             c->pressure = 0.0;
             c->velocity_x = 0.0;
             c->velocity_y = 0.0;
+        }
+    }
+
+    for (int t = 0; t < Nt; t++) {
+
+        for (int j = 0; j < Ny; j++) {
+            for (int i = 0; i < Nx; i++) {
+
+                cell* c = get_cell(dom, i, j);
+                cell* east_cell = get_cell(dom, i + 1, j);
+                cell* north_cell = get_cell(dom, i, j + 1);
+
+                // Velocity field updates
+                double courant = time_step_size / (AIR_DENSITY * spatial_step_size);
+                c->velocity_x -= courant * (east_cell->pressure - c->pressure);
+                c->velocity_y -= courant * (north_cell->pressure - c->pressure);
+
+                // Source injection
+
+                // Reflections from obstacles
+
+                // Pressure field updates
+            }
         }
     }
 }
