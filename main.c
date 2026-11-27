@@ -114,6 +114,13 @@ int main(void)
         }
 
         // Reflections from obstacles
+        for (int j = ob1.top_left.j; j <= ob1.bottom_right.j; j++) {
+            for (int i = ob1.top_left.i; i <= ob1.bottom_right.i; i++) {
+                cell* c = get_cell(dom, i, j);
+                c->velocity_x = 0;
+                c->velocity_y = 0;
+            }
+        }
 
         // Pressure field updates
     }
