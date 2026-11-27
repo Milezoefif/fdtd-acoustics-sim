@@ -5,9 +5,13 @@
 #define LX 2.0
 #define LY 2.0
 #define SPEED_OF_SOUND_IN_AIR 343.0
-#define MAX_FREQUENCY 3000
-#define SIMULATION_LENGTH 1
+#define MAX_FREQUENCY 3000.0
+#define SIMULATION_LENGTH 1.0
 #define AIR_DENSITY 1.225
+#define MAX_PRESSURE 1.0
+
+#define START_FREQUENCY 20
+#define END_FREQUENCY 3000
 
 typedef struct {
     double x;
@@ -60,6 +64,10 @@ int main(void)
     br.j = 40;
 
     obstacle ob1 = {tl, br};
+
+    point source;
+    source.i = 80;
+    source.j = 80;
     
     for (int j = 0; j < Ny; j++) {
         for (int i = 0; i < Nx; i++) {
@@ -70,10 +78,12 @@ int main(void)
         }
     }
 
-    for (int t = 0; t < Nt; t++) {
+    //FILE* p_file = fopen("pressures.txt", "w");
 
-        for (int j = 0; j < Ny; j++) {
-            for (int i = 0; i < Nx; i++) {
+    for (int t = 0; t <= Nt; t++) {
+        
+        for (int j = 0; j < Ny - 1; j++) {
+            for (int i = 0; i < Nx - 1; i++) {
 
                 cell* c = get_cell(dom, i, j);
                 cell* east_cell = get_cell(dom, i + 1, j);
@@ -83,15 +93,31 @@ int main(void)
                 double courant = time_step_size / (AIR_DENSITY * spatial_step_size);
                 c->velocity_x -= courant * (east_cell->pressure - c->pressure);
                 c->velocity_y -= courant * (north_cell->pressure - c->pressure);
-
-                // Source injection
-
-                // Reflections from obstacles
-
-                // Pressure field updates
             }
         }
+        
+        // Source injection
+        int source_width = fmax(2, (int)((SPEED_OF_SOUND_IN_AIR / MAX_FREQUENCY) / (2 * spatial_step_size)));
+
+        double f1 = START_FREQUENCY;
+        double f2 = END_FREQUENCY;
+
+        double time = (t / (double)Nt) * sim_time;
+        double pt = sin((2 * M_PI * f1 * sim_time) / log(f2 / f1) * (exp((time / sim_time) * log(f2 / f1)) - 1));
+        //fprintf(p_file, "%lf\n%lf\n", time, pt);
+
+        for (int j = source.j; j < source.j + source_width; j++) {
+            for (int i = source.i; i < source.i + source_width; i++) {
+                cell* c = get_cell(dom, i, j);
+                c->pressure = pt; 
+            }
+        }
+
+        // Reflections from obstacles
+
+        // Pressure field updates
     }
+    //fclose(p_file);
 }
 
 cell* get_cell(domain dom, int i, int j) {
