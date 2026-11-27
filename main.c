@@ -32,6 +32,8 @@ typedef struct {
     int height; 
 } domain;
 
+cell* get_cell(domain dom, int i, int j);
+
 int main(void)
 {
     double spatial_step_size = SPEED_OF_SOUND_IN_AIR / MAX_FREQUENCY / 10;
