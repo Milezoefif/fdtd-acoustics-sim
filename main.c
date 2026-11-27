@@ -26,6 +26,12 @@ typedef struct {
     double velocity_y;
 } cell;
 
+typedef struct {
+    cell* grid;
+    int width;
+    int height; 
+} domain;
+
 int main(void)
 {
     double spatial_step_size = SPEED_OF_SOUND_IN_AIR / MAX_FREQUENCY / 10;
@@ -36,7 +42,8 @@ int main(void)
     double time_step_size = spatial_step_size / (SPEED_OF_SOUND_IN_AIR * sqrt(2));
     int Nt = sim_time / time_step_size;
 
-    cell* domain = malloc(Nx * Ny * sizeof(cell));
+    domain dom;
+    dom.grid = malloc(Nx * Ny * sizeof(cell));
 
     // Create obstacles
     point tl;
@@ -49,5 +56,20 @@ int main(void)
 
     obstacle ob1 = {tl, br};
     
+    for (int j = 0; j < Ny; j++) {
+        for (int i = 0; i < Nx; i++) {
+            cell* c = get_cell(dom, i, j);
+            c->pressure = 0.0;
+            c->velocity_x = 0.0;
+            c->velocity_y = 0.0;
+        }
+    }
+}
 
+cell* get_cell(domain dom, int i, int j) {
+    if (i >= dom.width || j >= dom.height) {
+        printf("Error: attempted to get cell from out of grid bounds\n");
+        exit(1);
+    }
+    return &dom.grid[i + j * dom.width];
 }
