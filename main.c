@@ -75,13 +75,14 @@ int main(void)
             c->pressure = 0.0;
             c->velocity_x = 0.0;
             c->velocity_y = 0.0;
-        }
+       }
     }
 
-    //FILE* p_file = fopen("pressures.txt", "w");
+    FILE* p_file = fopen("pressures.txt", "w");
 
     for (int t = 0; t <= Nt; t++) {
         
+        // Velocity field updates
         for (int j = 0; j < Ny - 1; j++) {
             for (int i = 0; i < Nx - 1; i++) {
 
@@ -89,11 +90,10 @@ int main(void)
                 cell* east_cell = get_cell(dom, i + 1, j);
                 cell* north_cell = get_cell(dom, i, j + 1);
 
-                // Velocity field updates
                 double courant = time_step_size / (AIR_DENSITY * spatial_step_size);
                 c->velocity_x -= courant * (east_cell->pressure - c->pressure);
                 c->velocity_y -= courant * (north_cell->pressure - c->pressure);
-            }
+           }
         }
         
         // Source injection
@@ -104,12 +104,11 @@ int main(void)
 
         double time = (t / (double)Nt) * sim_time;
         double pt = sin((2 * M_PI * f1 * sim_time) / log(f2 / f1) * (exp((time / sim_time) * log(f2 / f1)) - 1));
-        //fprintf(p_file, "%lf\n%lf\n", time, pt);
 
         for (int j = source.j; j < source.j + source_width; j++) {
             for (int i = source.i; i < source.i + source_width; i++) {
                 cell* c = get_cell(dom, i, j);
-                c->pressure = pt; 
+                c->pressure += pt; 
             }
         }
 
@@ -123,20 +122,23 @@ int main(void)
         }
 
         // Pressure field updates
-        for (int j = 1; j <= Ny; j++) {
-            for (int i = 1; i <= Nx; i++) {
+        for (int j = 1; j < Ny; j++) {
+            for (int i = 1; i < Nx; i++) {
                 cell* c = get_cell(dom, i, j);
                 cell* west_cell = get_cell(dom, i - 1, j);
                 cell* south_cell = get_cell(dom, i, j - 1);
 
-                double dp_x = (c->velocity_x - west_cell->velocity_x) / spatial_step_size;
-                double dp_y = (c->velocity_y - south_cell->velocity_y) / spatial_step_size;
+                double dp_x = c->velocity_x - west_cell->velocity_x;
+                double dp_y = c->velocity_y - south_cell->velocity_y;
 
-                c->pressure -= AIR_DENSITY * pow(SPEED_OF_SOUND_IN_AIR, 2) * time_step_size * (dp_x + dp_y);
+                c->pressure -= AIR_DENSITY * pow(SPEED_OF_SOUND_IN_AIR, 2) * time_step_size * ((dp_x + dp_y) / spatial_step_size);
             }
         }
+
+        fprintf(p_file, "%lf\n%lf\n", time, get_cell(dom, 50, 50)->pressure);
+        printf("%lf\n", get_cell(dom, 50, 50)->pressure);
     }
-    //fclose(p_file);
+    fclose(p_file);
 }
 
 cell* get_cell(domain dom, int i, int j) {
