@@ -120,7 +120,24 @@ int main(void)
                 c->velocity_y = 0;
             }
         }
-
+        
+        for (int i = 0; i < Nx; i++) {
+            cell* c1 = get_cell(dom, i, 0);
+            cell* c2 = get_cell(dom, i, Ny - 1);
+            c1->velocity_x = 0; 
+            c1->velocity_y = 0; 
+            c2->velocity_x = 0;
+            c2->velocity_y = 0;
+        }
+        for (int j = 1; j < Ny - 2; j++) {
+            cell* c1 = get_cell(dom, 0, j);
+            cell* c2 = get_cell(dom, Nx - 1, j);
+            c1->velocity_x = 0; 
+            c1->velocity_y = 0; 
+            c2->velocity_x = 0;
+            c2->velocity_y = 0;
+        }
+        
         // Pressure field updates
         for (int j = 1; j < Ny; j++) {
             for (int i = 1; i < Nx; i++) {
