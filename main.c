@@ -45,7 +45,7 @@ int main(void)
     int Nx = LX / spatial_step_size;
     int Ny = LY / spatial_step_size;
 
-    float sim_time = SIMULATION_LENGTH;
+    double sim_time = SIMULATION_LENGTH;
     double time_step_size = spatial_step_size / (SPEED_OF_SOUND_IN_AIR * sqrt(2));
     int Nt = sim_time / time_step_size;
 
@@ -102,7 +102,7 @@ int main(void)
         double f1 = START_FREQUENCY;
         double f2 = END_FREQUENCY;
 
-        double time = (t / (double)Nt) * sim_time;
+        double time = t * time_step_size;
         double pt = sin((2 * M_PI * f1 * sim_time) / log(f2 / f1) * (exp((time / sim_time) * log(f2 / f1)) - 1));
 
         for (int j = source.j; j < source.j + source_width; j++) {
