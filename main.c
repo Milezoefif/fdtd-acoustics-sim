@@ -2,16 +2,19 @@
 #include <stdio.h>
 #include <math.h>
 
-#define LX 2.0
-#define LY 2.0
+// ffmpeg -r 60 -i output-img%03d.ppm -c:v libx264 -crf 0 output.mp4
+
+#define LX 5.0
+#define LY 5.0
 #define SPEED_OF_SOUND_IN_AIR 343.0
 #define MAX_FREQUENCY 3000.0
-#define SIMULATION_LENGTH 1.0
+#define SIMULATION_LENGTH 5.0
 #define AIR_DENSITY 1.225
 #define MAX_PRESSURE 1.0
 
 #define START_FREQUENCY 20
 #define END_FREQUENCY 3000
+#define FREQUENCY_LENGTH 2.5
 
 typedef struct {
     double x;
@@ -78,10 +81,17 @@ int main(void)
        }
     }
 
+
     FILE* p_file = fopen("pressures.txt", "w");
+    FILE* img_file;
+    char buf[256];
+    int img_num = 0;
+
+    double max_pressure = 0;
+    // first frame, all frames that are multiples of simtime / 60 (frames), last frame
 
     for (int t = 0; t <= Nt; t++) {
-        
+
         // Velocity field updates
         for (int j = 0; j < Ny; j++) {
             for (int i = 0; i < Nx - 1; i++) {
@@ -108,9 +118,10 @@ int main(void)
 
         double f1 = START_FREQUENCY;
         double f2 = END_FREQUENCY;
+        double T = FREQUENCY_LENGTH;
 
         double time = t * time_step_size;
-        double pt = sin((2 * M_PI * f1 * sim_time) / log(f2 / f1) * (exp((time / sim_time) * log(f2 / f1)) - 1));
+        double pt = sin((2 * M_PI * f1 * T) / log(f2 / f1) * (exp((time / T) * log(f2 / f1)) - 1));
 
         for (int j = source.j; j < source.j + source_width; j++) {
             for (int i = source.i; i < source.i + source_width; i++) {
@@ -156,13 +167,47 @@ int main(void)
                 double dp_y = c->velocity_y - south_cell->velocity_y;
 
                 c->pressure -= AIR_DENSITY * pow(SPEED_OF_SOUND_IN_AIR, 2) * time_step_size * ((dp_x + dp_y) / spatial_step_size);
+                max_pressure = fmax(max_pressure, fabs(c->pressure));
             }
         }
 
+        int frame_interval = Nt / (sim_time * 60);
+        if (t % frame_interval == 0 || t == 0 || t == Nt - 1) {
+            snprintf(buf, sizeof(buf), "./images/output-img%03d.ppm", img_num++);
+            const char* output_path = buf;
+            img_file = fopen(output_path, "wb");
+            fprintf(img_file, "P6\n");
+            fprintf(img_file, "%d %d\n", Nx, Ny);
+            fprintf(img_file, "255\n");
+            for (int j = 0; j < Ny; j++) {
+                for (int i = 0; i < Nx; i++) {
+                    cell* c = get_cell(dom, i, j);
+                    double normalized = fabs(c->pressure) / max_pressure;
+                    char red;
+                    char green;
+                    char blue;
+                    if (normalized < 0.5) {
+                        green = 255 * normalized * 2;
+                        blue = 255 - green;
+                        red = 0;
+                    } else {
+                        red = (normalized * 2 - 1) * 255;
+                        green = 255 - red;
+                        blue = 0;
+                    }
+                    fputc(red, img_file);
+                    fputc(green, img_file);
+                    fputc(blue, img_file);
+                }
+            }
+            fclose(img_file);
+        }
+
         fprintf(p_file, "%lf\n%lf\n", time, get_cell(dom, 50, 50)->pressure);
-        printf("%lf\n", get_cell(dom, 50, 50)->pressure);
     }
+
     fclose(p_file);
+    printf("%lf\n", max_pressure);
 }
 
 cell* get_cell(domain dom, int i, int j) {
