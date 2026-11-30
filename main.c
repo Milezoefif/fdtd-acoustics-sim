@@ -4,8 +4,8 @@
 
 // ffmpeg -r 60 -i output-img%03d.ppm -c:v libx264 -crf 0 output.mp4
 
-#define LX 5.0
-#define LY 5.0
+#define LX 2.0
+#define LY 2.0
 #define SPEED_OF_SOUND_IN_AIR 343.0
 #define MAX_FREQUENCY 3000.0
 #define SIMULATION_LENGTH 5.0
@@ -69,8 +69,8 @@ int main(void)
     obstacle ob1 = {tl, br};
 
     point source;
-    source.i = 80;
-    source.j = 80;
+    source.i = Nx / 2;
+    source.j = Ny / 2;
     
     for (int j = 0; j < Ny; j++) {
         for (int i = 0; i < Nx; i++) {
@@ -80,7 +80,6 @@ int main(void)
             c->velocity_y = 0.0;
        }
     }
-
 
     FILE* p_file = fopen("pressures.txt", "w");
     FILE* img_file;
@@ -208,6 +207,8 @@ int main(void)
 
     fclose(p_file);
     printf("%lf\n", max_pressure);
+
+    system("ffmpeg -r 60 -i ./images/output-img%03d.ppm -c:v libx264 -crf 0 output.mp4");
 }
 
 cell* get_cell(domain dom, int i, int j) {
