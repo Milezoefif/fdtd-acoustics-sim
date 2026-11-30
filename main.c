@@ -83,19 +83,26 @@ int main(void)
     for (int t = 0; t <= Nt; t++) {
         
         // Velocity field updates
-        for (int j = 0; j < Ny - 1; j++) {
+        for (int j = 0; j < Ny; j++) {
             for (int i = 0; i < Nx - 1; i++) {
-
                 cell* c = get_cell(dom, i, j);
                 cell* east_cell = get_cell(dom, i + 1, j);
-                cell* north_cell = get_cell(dom, i, j + 1);
 
                 double courant = time_step_size / (AIR_DENSITY * spatial_step_size);
                 c->velocity_x -= courant * (east_cell->pressure - c->pressure);
+           }
+        }
+
+       for (int j = 0; j < Ny - 1; j++) {
+            for (int i = 0; i < Nx; i++) {
+                cell* c = get_cell(dom, i, j);
+                cell* north_cell = get_cell(dom, i, j + 1);
+
+                double courant = time_step_size / (AIR_DENSITY * spatial_step_size);
                 c->velocity_y -= courant * (north_cell->pressure - c->pressure);
            }
         }
-        
+
         // Source injection
         int source_width = fmax(2, (int)((SPEED_OF_SOUND_IN_AIR / MAX_FREQUENCY) / (2 * spatial_step_size)));
 
