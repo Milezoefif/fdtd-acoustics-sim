@@ -8,13 +8,14 @@
 #define LY 2.0
 #define SPEED_OF_SOUND_IN_AIR 343.0
 #define MAX_FREQUENCY 3000.0
-#define SIMULATION_LENGTH 5.0
+#define SIMULATION_LENGTH 3.0
 #define AIR_DENSITY 1.225
-#define MAX_PRESSURE 1.0
+// safety factor to ensure Courant-Friedrichs-Lewy condition in case of floating point rounding
+#define CFL_SAFETY 0.95
 
 #define START_FREQUENCY 20
 #define END_FREQUENCY 3000
-#define FREQUENCY_LENGTH 2.5
+#define FREQUENCY_LENGTH 1.5
 
 typedef struct {
     double x;
@@ -49,7 +50,7 @@ int main(void)
     int Ny = LY / spatial_step_size;
 
     double sim_time = SIMULATION_LENGTH;
-    double time_step_size = spatial_step_size / (SPEED_OF_SOUND_IN_AIR * sqrt(2));
+    double time_step_size = CFL_SAFETY * spatial_step_size / (SPEED_OF_SOUND_IN_AIR * sqrt(2));
     int Nt = sim_time / time_step_size;
 
     domain dom;
@@ -59,12 +60,12 @@ int main(void)
 
     // Create obstacles
     point tl;
-    tl.i = 10;
-    tl.j = 10;
+    tl.i = 40;
+    tl.j = 20;
 
     point br;
-    br.i = 40;
-    br.j = 40;
+    br.i = 60;
+    br.j = 160;
 
     obstacle ob1 = {tl, br};
 
@@ -87,7 +88,6 @@ int main(void)
     int img_num = 0;
 
     double max_pressure = 0;
-    // first frame, all frames that are multiples of simtime / 60 (frames), last frame
 
     for (int t = 0; t <= Nt; t++) {
 
@@ -137,7 +137,8 @@ int main(void)
                 c->velocity_y = 0;
             }
         }
-        
+       
+        // Closed room walls
         for (int i = 0; i < Nx; i++) {
             cell* c1 = get_cell(dom, i, 0);
             cell* c2 = get_cell(dom, i, Ny - 1);
@@ -146,7 +147,7 @@ int main(void)
             c2->velocity_x = 0;
             c2->velocity_y = 0;
         }
-        for (int j = 1; j < Ny - 2; j++) {
+        for (int j = 0; j < Ny; j++) {
             cell* c1 = get_cell(dom, 0, j);
             cell* c2 = get_cell(dom, Nx - 1, j);
             c1->velocity_x = 0; 
@@ -156,15 +157,22 @@ int main(void)
         }
         
         // Pressure field updates
-        for (int j = 1; j < Ny; j++) {
-            for (int i = 1; i < Nx; i++) {
+        for (int j = 0; j < Ny; j++) {
+            for (int i = 0; i < Nx; i++) {
                 cell* c = get_cell(dom, i, j);
-                cell* west_cell = get_cell(dom, i - 1, j);
-                cell* south_cell = get_cell(dom, i, j - 1);
 
-                double dp_x = c->velocity_x - west_cell->velocity_x;
-                double dp_y = c->velocity_y - south_cell->velocity_y;
+                double west_velocity_x = 0;
+                if (i > 0)
+                    west_velocity_x = get_cell(dom, i - 1, j)->velocity_x;
 
+                double south_velocity_y = 0;
+                if (j > 0)
+                    south_velocity_y = get_cell(dom, i, j - 1)->velocity_y;
+
+                double dp_x = c->velocity_x - west_velocity_x;
+                double dp_y = c->velocity_y - south_velocity_y;
+                if (i == 0 || j == 0)
+                    printf("%lf\n", AIR_DENSITY * pow(SPEED_OF_SOUND_IN_AIR, 2) * time_step_size * ((dp_x + dp_y) / spatial_step_size));
                 c->pressure -= AIR_DENSITY * pow(SPEED_OF_SOUND_IN_AIR, 2) * time_step_size * ((dp_x + dp_y) / spatial_step_size);
                 max_pressure = fmax(max_pressure, fabs(c->pressure));
             }
@@ -208,6 +216,7 @@ int main(void)
     fclose(p_file);
     printf("%lf\n", max_pressure);
 
+    system("rm output.mp4");
     system("ffmpeg -r 60 -i ./images/output-img%03d.ppm -c:v libx264 -crf 0 output.mp4");
 }
 
