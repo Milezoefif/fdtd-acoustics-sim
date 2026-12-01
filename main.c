@@ -121,12 +121,15 @@ int main(void)
         double T = FREQUENCY_LENGTH;
 
         double time = t * time_step_size;
-        double pt = sin((2 * M_PI * f1 * T) / log(f2 / f1) * (exp((time / T) * log(f2 / f1)) - 1));
 
-        for (int j = source.j; j < source.j + source_width; j++) {
-            for (int i = source.i; i < source.i + source_width; i++) {
-                cell* c = get_cell(dom, i, j);
-                c->pressure += pt; 
+        if (time <= T) {
+            double pt = sin((2 * M_PI * f1 * T) / log(f2 / f1) * (exp((time / T) * log(f2 / f1)) - 1));
+
+            for (int j = source.j; j < source.j + source_width; j++) {
+                for (int i = source.i; i < source.i + source_width; i++) {
+                    cell* c = get_cell(dom, i, j);
+                    c->pressure += pt; 
+                }
             }
         }
 
@@ -197,7 +200,7 @@ int main(void)
             fclose(img_file);
         }
 
-        fprintf(p_file, "%lf\n%lf\n", time, get_cell(dom, 50, 50)->pressure);
+        fprintf(p_file, "%lf\n%lf\n", time, get_cell(dom, 100, 100)->pressure);
     }
 
     printf("%lf\n", max_pressure);
