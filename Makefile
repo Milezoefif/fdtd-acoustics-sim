@@ -2,12 +2,11 @@ SRC_DIR  := src
 LIB_DIR  := thirdparty
 
 CC       := clang
-CFLAGS   := -Wall -Wextra -Wno-unused-function -std=c99 -O3 -I$(LIB_DIR)
-LDLIBS   := -lm
+CFLAGS   := -Wall -Wextra -Wno-unused-function -std=c99 -O3 -Xclang -fopenmp -I$(LIB_DIR)
+LDLIBS   := -L/opt/homebrew/opt/libomp/lib -lm -lomp
 
 TARGET   := sim
 SRCS     := $(SRC_DIR)/sim.c
-HDRS     := $(SRC_DIR)/sim.h $(LIB_DIR)/turbo.h
 OBJS	 := sim.o
 
 .PHONY: all clean run
@@ -24,4 +23,4 @@ clean:
 	rm -rf $(TARGET) *.o images
 
 %.o: $(SRCS)
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(CFLAGS) -c $<
