@@ -2,6 +2,8 @@
 #include <stdio.h>
 #include <math.h>
 
+#include "turbo.h"
+
 // ffmpeg -r 60 -i output-img%03d.ppm -c:v libx264 -crf 0 output.mp4
 
 #define LX 2.0
@@ -171,8 +173,6 @@ int main(void)
 
                 double dp_x = c->velocity_x - west_velocity_x;
                 double dp_y = c->velocity_y - south_velocity_y;
-                if (i == 0 || j == 0)
-                    printf("%lf\n", AIR_DENSITY * pow(SPEED_OF_SOUND_IN_AIR, 2) * time_step_size * ((dp_x + dp_y) / spatial_step_size));
                 c->pressure -= AIR_DENSITY * pow(SPEED_OF_SOUND_IN_AIR, 2) * time_step_size * ((dp_x + dp_y) / spatial_step_size);
                 max_pressure = fmax(max_pressure, fabs(c->pressure));
             }
@@ -183,28 +183,16 @@ int main(void)
             snprintf(buf, sizeof(buf), "./images/output-img%03d.ppm", img_num++);
             const char* output_path = buf;
             img_file = fopen(output_path, "wb");
-            fprintf(img_file, "P6\n");
-            fprintf(img_file, "%d %d\n", Nx, Ny);
-            fprintf(img_file, "255\n");
+            fprintf(img_file, "P6\n%d %d\n255\n", Nx, Ny);
             for (int j = 0; j < Ny; j++) {
                 for (int i = 0; i < Nx; i++) {
                     cell* c = get_cell(dom, i, j);
                     double normalized = fabs(c->pressure) / max_pressure;
-                    char red;
-                    char green;
-                    char blue;
-                    if (normalized < 0.5) {
-                        green = 255 * normalized * 2;
-                        blue = 255 - green;
-                        red = 0;
-                    } else {
-                        red = (normalized * 2 - 1) * 255;
-                        green = 255 - red;
-                        blue = 0;
-                    }
-                    fputc(red, img_file);
-                    fputc(green, img_file);
-                    fputc(blue, img_file);
+                    unsigned char* rgb = turbo_srgb_bytes[(int)(normalized * 255)];
+
+                    fputc(rgb[0], img_file);
+                    fputc(rgb[1], img_file);
+                    fputc(rgb[2], img_file);
                 }
             }
             fclose(img_file);
@@ -214,7 +202,6 @@ int main(void)
     }
 
     fclose(p_file);
-    printf("%lf\n", max_pressure);
 
     system("rm output.mp4");
     system("ffmpeg -r 60 -i ./images/output-img%03d.ppm -c:v libx264 -crf 0 output.mp4");
