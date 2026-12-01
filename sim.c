@@ -52,6 +52,12 @@ int main(void)
 
     double max_pressure = 0;
 
+    int source_width = fmax(2, (int)((SPEED_OF_SOUND_IN_AIR / MAX_FREQUENCY) / (2 * spatial_step_size)));
+
+    double f1 = START_FREQUENCY;
+    double f2 = END_FREQUENCY;
+    double T = FREQUENCY_LENGTH;
+
     for (int t = 0; t <= Nt; t++) {
 
         // Velocity field updates
@@ -76,12 +82,6 @@ int main(void)
         }
 
         // Source injection
-        int source_width = fmax(2, (int)((SPEED_OF_SOUND_IN_AIR / MAX_FREQUENCY) / (2 * spatial_step_size)));
-
-        double f1 = START_FREQUENCY;
-        double f2 = END_FREQUENCY;
-        double T = FREQUENCY_LENGTH;
-
         double time = t * time_step_size;
 
         if (time <= T) {
@@ -90,7 +90,7 @@ int main(void)
             for (int j = source.j; j < source.j + source_width; j++) {
                 for (int i = source.i; i < source.i + source_width; i++) {
                     cell* c = get_cell(dom, i, j);
-                    c->pressure += pt; 
+                    c->pressure += pt / pow(source_width, 2); 
                 }
             }
         }
@@ -151,7 +151,7 @@ int main(void)
             for (int j = 0; j < Ny; j++) {
                 for (int i = 0; i < Nx; i++) {
                     cell* c = get_cell(dom, i, j);
-                    double normalized = fabs(c->pressure) / P_REF;
+                    double normalized = clamp(fabs(c->pressure) / P_REF, 0.0, 1.0);
                     unsigned char* rgb = turbo_srgb_bytes[(int)(normalized * 255)];
 
                     fputc(rgb[0], img_file);
@@ -172,10 +172,20 @@ int main(void)
     system("ffmpeg -r 60 -i ./images/output-img%03d.ppm -c:v libx264 -crf 0 output.mp4");
 }
 
-cell* get_cell(domain dom, int i, int j) {
+cell* get_cell(domain dom, int i, int j)
+{
     if (i >= dom.width || j >= dom.height) {
         printf("Error: attempted to get cell from out of grid bounds\n");
         exit(1);
     }
     return &dom.grid[i + j * dom.width];
+}
+
+double clamp(double val, double low, double high)
+{
+    if (val < low)
+        return low;
+    if (val > high)
+        return high;
+    return val;
 }

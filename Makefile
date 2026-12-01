@@ -1,13 +1,13 @@
 CC = cc
 CFLAGS = -std=c99
 LDFLAGS = -lm
-OBJECTS = main.o
+OBJECTS = sim.o
 
 main: $(OBJECTS)
-	$(CC) $(OBJECTS) -o main $(LDFLAGS)
+	$(CC) $(OBJECTS) -o sim $(LDFLAGS)
 
 %.o: %.c
 	$(CC) $(CFLAGS) -c $<
 
 clean:
-	rm -f $(OBJECTS) main
+	rm -f $(OBJECTS) sim

@@ -6,7 +6,7 @@
 #define AIR_DENSITY 1.225
 // safety factor to ensure Courant-Friedrichs-Lewy condition in case of floating point rounding
 #define CFL_SAFETY 0.95
-#define P_REF 40
+#define P_REF 1.0
 
 #define START_FREQUENCY 20
 #define END_FREQUENCY 3000
@@ -37,3 +37,4 @@ typedef struct {
 } domain;
 
 cell* get_cell(domain dom, int i, int j);
+double clamp(double val, double low, double high);
