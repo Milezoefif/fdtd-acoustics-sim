@@ -1,5 +1,8 @@
-#define LX 10.0
-#define LY 10.0
+#ifndef SIM_H
+#define SIM_H
+
+#define LX 5.0
+#define LY 5.0
 #define SPEED_OF_SOUND_IN_AIR 343.0
 #define MAX_FREQUENCY 3000.0
 #define SIMULATION_LENGTH 5.0
@@ -12,11 +15,14 @@
 #define END_FREQUENCY 3000
 #define FREQUENCY_LENGTH 2.5
 
+#define GEN_COLORMAP
+#define NUM_THREADS 8
+
 typedef struct {
     double x;
     double y;
-    unsigned int i;
-    unsigned int j;
+    int i;
+    int j;
 } point;
 
 typedef struct {
@@ -38,3 +44,5 @@ typedef struct {
 
 cell* get_cell(domain dom, int i, int j);
 double clamp(double val, double low, double high);
+
+#endif

@@ -6,8 +6,13 @@
 #include "turbo.h"
 #include "sim.h"
 
-int main(void)
+int main(int argc, char** argv)
 {
+    if (argc < 2) {
+        printf("Provide number of threads\n");
+        exit(1);
+    }
+    omp_set_num_threads(strtol(argv[1], NULL, 10));
     double spatial_step_size = SPEED_OF_SOUND_IN_AIR / MAX_FREQUENCY / 10;
     int Nx = LX / spatial_step_size;
     int Ny = LY / spatial_step_size;
@@ -35,7 +40,8 @@ int main(void)
     point source;
     source.i = Nx / 2;
     source.j = Ny / 2;
-    
+   
+#   pragma omp parallel for collapse(2)
     for (int j = 0; j < Ny; j++) {
         for (int i = 0; i < Nx; i++) {
             cell* c = get_cell(dom, i, j);
@@ -45,12 +51,14 @@ int main(void)
        }
     }
 
+#   ifdef GEN_COLORMAP
+
     FILE* p_file = fopen("pressures.txt", "w");
     FILE* img_file;
     char buf[256];
     int img_num = 0;
 
-    double max_pressure = 0;
+#   endif
 
     int source_width = fmax(2, (int)((SPEED_OF_SOUND_IN_AIR / MAX_FREQUENCY) / (2 * spatial_step_size)));
 
@@ -58,27 +66,27 @@ int main(void)
     double f2 = END_FREQUENCY;
     double T = FREQUENCY_LENGTH;
 
+    double start_time = omp_get_wtime();
+
     for (int t = 0; t <= Nt; t++) {
 
         // Velocity field updates
+#       pragma omp parallel for collapse(2)
         for (int j = 0; j < Ny; j++) {
-            for (int i = 0; i < Nx - 1; i++) {
-                cell* c = get_cell(dom, i, j);
-                cell* east_cell = get_cell(dom, i + 1, j);
-
-                double courant = time_step_size / (AIR_DENSITY * spatial_step_size);
-                c->velocity_x -= courant * (east_cell->pressure - c->pressure);
-           }
-        }
-
-       for (int j = 0; j < Ny - 1; j++) {
             for (int i = 0; i < Nx; i++) {
                 cell* c = get_cell(dom, i, j);
-                cell* north_cell = get_cell(dom, i, j + 1);
-
                 double courant = time_step_size / (AIR_DENSITY * spatial_step_size);
-                c->velocity_y -= courant * (north_cell->pressure - c->pressure);
-           }
+
+                if (j < Ny - 1) {
+                    cell* north_cell = get_cell(dom, i, j + 1);
+                    c->velocity_y -= courant * (north_cell->pressure - c->pressure);
+                }
+
+                if (i < Nx - 1) {
+                    cell* east_cell = get_cell(dom, i + 1, j);
+                    c->velocity_x -= courant * (east_cell->pressure - c->pressure);
+                }
+            }
         }
 
         // Source injection
@@ -96,6 +104,7 @@ int main(void)
         }
 
         // Reflections from obstacles
+#       pragma omp parallel for collapse(2)
         for (int j = ob1.top_left.j; j <= ob1.bottom_right.j; j++) {
             for (int i = ob1.top_left.i; i <= ob1.bottom_right.i; i++) {
                 cell* c = get_cell(dom, i, j);
@@ -105,6 +114,7 @@ int main(void)
         }
        
         // Closed room walls
+#       pragma omp parallel for
         for (int i = 0; i < Nx; i++) {
             cell* c1 = get_cell(dom, i, 0);
             cell* c2 = get_cell(dom, i, Ny - 1);
@@ -113,6 +123,8 @@ int main(void)
             c2->velocity_x = 0;
             c2->velocity_y = 0;
         }
+
+#       pragma omp parallel for
         for (int j = 0; j < Ny; j++) {
             cell* c1 = get_cell(dom, 0, j);
             cell* c2 = get_cell(dom, Nx - 1, j);
@@ -123,6 +135,7 @@ int main(void)
         }
         
         // Pressure field updates
+#       pragma omp parallel for collapse(2)
         for (int j = 0; j < Ny; j++) {
             for (int i = 0; i < Nx; i++) {
                 cell* c = get_cell(dom, i, j);
@@ -138,9 +151,10 @@ int main(void)
                 double dp_x = c->velocity_x - west_velocity_x;
                 double dp_y = c->velocity_y - south_velocity_y;
                 c->pressure -= AIR_DENSITY * pow(SPEED_OF_SOUND_IN_AIR, 2) * time_step_size * ((dp_x + dp_y) / spatial_step_size);
-                max_pressure = fmax(max_pressure, fabs(c->pressure));
             }
         }
+
+#       ifdef GEN_COLORMAP
 
         int frame_interval = Nt / (sim_time * 60);
         if (t % frame_interval == 0 || t == 0 || t == Nt - 1) {
@@ -163,13 +177,24 @@ int main(void)
         }
 
         fprintf(p_file, "%lf\n%lf\n", time, get_cell(dom, 100, 100)->pressure);
+
+#       endif
     }
 
-    printf("%lf\n", max_pressure);
+    double end_time = omp_get_wtime();
+
+#   ifdef GEN_COLORMAP
+
     fclose(p_file);
 
     system("rm output.mp4");
     system("ffmpeg -r 60 -i ./images/output-img%03d.ppm -c:v libx264 -crf 0 output.mp4");
+
+#   endif
+
+    printf("Time: %lf\n", end_time - start_time);
+
+    return 0;
 }
 
 cell* get_cell(domain dom, int i, int j)

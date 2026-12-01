@@ -13,7 +13,7 @@ OBJS	 := sim.o
 all: $(TARGET)
 
 $(TARGET): $(OBJS)
-	$(CC) $(OBJS) -o $@ $(LDLIBS) 
+	$(CC) $(OBJS) -o $(TARGET) $(LDLIBS) 
 
 run: all
 	mkdir images
@@ -22,5 +22,5 @@ run: all
 clean:
 	rm -rf $(TARGET) *.o images
 
-%.o: $(SRCS)
-	$(CC) $(CFLAGS) -c $<
+%.o: $(SRC_DIR)/%.c
+	$(CC) $(CFLAGS) -c $< -o $@
