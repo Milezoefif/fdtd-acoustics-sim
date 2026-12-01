@@ -1,13 +1,27 @@
-CC = cc
-CFLAGS = -std=c99
-LDFLAGS = -lm
-OBJECTS = sim.o
+SRC_DIR  := src
+LIB_DIR  := thirdparty
 
-main: $(OBJECTS)
-	$(CC) $(OBJECTS) -o sim $(LDFLAGS)
+CC       := clang
+CFLAGS   := -Wall -Wextra -Wno-unused-function -std=c99 -O3 -I$(LIB_DIR)
+LDLIBS   := -lm
 
-%.o: %.c
-	$(CC) $(CFLAGS) -c $<
+TARGET   := sim
+SRCS     := $(SRC_DIR)/sim.c
+HDRS     := $(SRC_DIR)/sim.h $(LIB_DIR)/turbo.h
+OBJS	 := sim.o
+
+.PHONY: all clean run
+all: $(TARGET)
+
+$(TARGET): $(OBJS)
+	$(CC) $(OBJS) -o $@ $(LDLIBS) 
+
+run: all
+	mkdir images
+	./$(TARGET)
 
 clean:
-	rm -f $(OBJECTS) sim
+	rm -rf $(TARGET) *.o images
+
+%.o: $(SRCS)
+	$(CC) $(CFLAGS) -c $< -o $@
