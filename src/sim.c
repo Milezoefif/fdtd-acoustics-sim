@@ -5,7 +5,6 @@
 #include "turbo.h"
 #include "sim.h"
 
-
 int main(void)
 {
     double spatial_step_size = SPEED_OF_SOUND_IN_AIR / MAX_FREQUENCY / 10;

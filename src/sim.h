@@ -1,8 +1,8 @@
-#define LX 2.0
-#define LY 2.0
+#define LX 10.0
+#define LY 10.0
 #define SPEED_OF_SOUND_IN_AIR 343.0
 #define MAX_FREQUENCY 3000.0
-#define SIMULATION_LENGTH 3.0
+#define SIMULATION_LENGTH 5.0
 #define AIR_DENSITY 1.225
 // safety factor to ensure Courant-Friedrichs-Lewy condition in case of floating point rounding
 #define CFL_SAFETY 0.95
@@ -10,7 +10,7 @@
 
 #define START_FREQUENCY 20
 #define END_FREQUENCY 3000
-#define FREQUENCY_LENGTH 1.5
+#define FREQUENCY_LENGTH 2.5
 
 typedef struct {
     double x;
