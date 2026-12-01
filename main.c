@@ -4,8 +4,6 @@
 
 #include "turbo.h"
 
-// ffmpeg -r 60 -i output-img%03d.ppm -c:v libx264 -crf 0 output.mp4
-
 #define LX 2.0
 #define LY 2.0
 #define SPEED_OF_SOUND_IN_AIR 343.0
@@ -14,6 +12,7 @@
 #define AIR_DENSITY 1.225
 // safety factor to ensure Courant-Friedrichs-Lewy condition in case of floating point rounding
 #define CFL_SAFETY 0.95
+#define P_REF 40
 
 #define START_FREQUENCY 20
 #define END_FREQUENCY 3000
@@ -187,7 +186,7 @@ int main(void)
             for (int j = 0; j < Ny; j++) {
                 for (int i = 0; i < Nx; i++) {
                     cell* c = get_cell(dom, i, j);
-                    double normalized = fabs(c->pressure) / max_pressure;
+                    double normalized = fabs(c->pressure) / P_REF;
                     unsigned char* rgb = turbo_srgb_bytes[(int)(normalized * 255)];
 
                     fputc(rgb[0], img_file);
@@ -201,6 +200,7 @@ int main(void)
         fprintf(p_file, "%lf\n%lf\n", time, get_cell(dom, 50, 50)->pressure);
     }
 
+    printf("%lf\n", max_pressure);
     fclose(p_file);
 
     system("rm output.mp4");
