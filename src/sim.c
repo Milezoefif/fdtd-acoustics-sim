@@ -6,13 +6,18 @@
 #include "turbo.h"
 #include "sim.h"
 
+#ifndef M_PI
+#	define M_PI 3.1415926535897932384626433832
+#endif
+
 int main(int argc, char** argv)
 {
     if (argc < 2) {
         printf("Provide number of threads\n");
         exit(1);
     }
-    omp_set_num_threads(strtol(argv[1], NULL, 10));
+    int num_threads = strtol(argv[1], NULL, 10);
+    omp_set_num_threads(num_threads);
     double spatial_step_size = SPEED_OF_SOUND_IN_AIR / MAX_FREQUENCY / 10;
     int Nx = LX / spatial_step_size;
     int Ny = LY / spatial_step_size;
@@ -192,7 +197,7 @@ int main(int argc, char** argv)
 
 #   endif
 
-    printf("Time: %lf\n", end_time - start_time);
+    printf("threads=%d, time=%lf\n", num_threads, end_time - start_time);
 
     return 0;
 }

@@ -1,9 +1,9 @@
 SRC_DIR  := src
 LIB_DIR  := thirdparty
 
-CC       := clang
-CFLAGS   := -Wall -Wextra -Wno-unused-function -std=c99 -O3 -Xclang -fopenmp -I$(LIB_DIR)
-LDLIBS   := -L/opt/homebrew/opt/libomp/lib -lm -lomp
+CC       := gcc
+CFLAGS   := -Wall -Wextra -Wno-unused-function -std=c99 -O3 -fopenmp -I$(LIB_DIR)
+LDLIBS   := -lm -lgomp
 
 TARGET   := sim
 SRCS     := $(SRC_DIR)/sim.c
