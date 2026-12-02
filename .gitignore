@@ -4,3 +4,8 @@ sim
 /images
 *.mp4
 job
+Makefile
+thirdparty/omp-tools.h
+thirdparty/omp.h
+thirdparty/ompt.h
+thirdparty/ompx.h

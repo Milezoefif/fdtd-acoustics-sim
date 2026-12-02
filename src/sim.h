@@ -1,8 +1,6 @@
 #ifndef SIM_H
 #define SIM_H
 
-#define LX 32.0
-#define LY 22.0
 #define SPEED_OF_SOUND_IN_AIR 343.0
 #define MAX_FREQUENCY 3000.0
 #define SIMULATION_LENGTH 5.0
@@ -15,8 +13,7 @@
 #define END_FREQUENCY 3000
 #define FREQUENCY_LENGTH 2.5
 
-//#define GEN_COLORMAP
-#define NUM_THREADS 8
+#define GEN_COLORMAP
 
 typedef struct {
     double x;

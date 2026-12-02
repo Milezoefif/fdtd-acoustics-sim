@@ -1,7 +1,9 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <math.h>
-#include <omp.h>
+#ifdef _OPENMP
+#   include <omp.h>
+#endif
 
 #include "turbo.h"
 #include "sim.h"
@@ -12,15 +14,19 @@
 
 int main(int argc, char** argv)
 {
-    if (argc < 2) {
-        printf("Provide number of threads\n");
+    if (argc != 4) {
+        printf("Error: usage looks like 'sim [num threads] [domain width] [domain height]'\n");
         exit(1);
     }
     int num_threads = strtol(argv[1], NULL, 10);
     omp_set_num_threads(num_threads);
+
+    double domain_width = strtod(argv[2], NULL); 
+    double domain_height = strtod(argv[3], NULL); 
+
     double spatial_step_size = SPEED_OF_SOUND_IN_AIR / MAX_FREQUENCY / 10;
-    int Nx = LX / spatial_step_size;
-    int Ny = LY / spatial_step_size;
+    int Nx = domain_width / spatial_step_size;
+    int Ny = domain_height / spatial_step_size;
 
     double sim_time = SIMULATION_LENGTH;
     double time_step_size = CFL_SAFETY * spatial_step_size / (SPEED_OF_SOUND_IN_AIR * sqrt(2));
